@@ -1,5 +1,6 @@
 import pytest
-import main
+
+import database
 
 from fastapi.testclient import TestClient
 from main import app
@@ -7,9 +8,18 @@ from main import app
 client = TestClient(app)
 
 @pytest.fixture(autouse=True)
-def reset_data():
-    main.todos.clear()
-    main.next_todo_id = 1
+def reset_data(tmp_path, monkeypatch):
+
+
+    test_database_file = tmp_path / "test_todos.db"
+
+    monkeypatch.setattr(
+        database,
+        "DATABASE_FILE",
+        test_database_file
+    )
+
+    database.create_table()
 
 
 
@@ -143,3 +153,100 @@ def test_id_does_not_repeat_after_delete():
     assert first["id"] == 1
     assert second["id"] == 2
     assert third["id"] == 3
+
+def test_create_todo_is_saved_in_database():
+    response = client.post(
+        "/todos",
+        json={
+            "title": "保存到数据库",
+            "completed": False
+        }
+    )
+
+    todo_id = response.json()["id"]
+
+    saved_todo = database.get_todo_by_id(todo_id)
+
+    assert saved_todo is not None
+    assert saved_todo["title"] == "保存到数据库"
+
+def test_get_todos_reads_from_database():
+    database.add_todo(
+        "数据库中的任务",
+        False
+    )
+
+    response = client.get("/todos")
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["count"] == 1
+    assert data["items"][0]["title"] == "数据库中的任务"
+
+def test_get_todo_by_id_reads_from_database():
+    todo_id = database.add_todo(
+        "按ID查询",
+        False
+    )
+
+    response = client.get(f"/todos/{todo_id}")
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["id"] == todo_id
+    assert data["title"] == "按ID查询"
+    assert data["completed"] is False
+
+def test_update_todo_is_saved_in_database():
+    todo_id = database.add_todo(
+        "修改前",
+        False
+    )
+
+    response = client.put(
+        f"/todos/{todo_id}",
+        json={
+            "title": "修改后",
+            "completed": True
+        }
+    )
+
+    assert response.status_code == 200
+
+    saved_todo = database.get_todo_by_id(todo_id)
+
+    assert saved_todo["title"] == "修改后"
+    assert saved_todo["completed"] is True
+
+def test_todo_count_reads_from_database():
+    database.add_todo("第一条任务", False)
+    database.add_todo("第二条任务", True)
+
+    response = client.get("/todo-count")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "count": 2
+    }
+
+def test_app_startup_creates_database_table(tmp_path, monkeypatch):
+    startup_database_file = tmp_path / "startup.db"
+
+    monkeypatch.setattr(
+        database,
+        "DATABASE_FILE",
+        startup_database_file
+    )
+
+    with TestClient(app) as startup_client:
+        response = startup_client.get("/todos")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "count": 0,
+        "items": []
+    }

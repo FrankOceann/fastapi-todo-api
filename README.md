@@ -1,6 +1,6 @@
 # FastAPI Todo API
 
-一个使用 FastAPI 开发的待办事项 REST API 学习项目，包含完整的 CRUD 接口、Pydantic 数据校验和 pytest 自动化测试。
+一个使用 FastAPI 和 SQLite 开发的待办事项 REST API 学习项目，包含完整的 CRUD 接口、数据持久化、Pydantic 数据校验和 pytest 自动化测试。
 
 ## 项目功能
 
@@ -10,15 +10,18 @@
 - 修改待办事项
 - 删除待办事项
 - 查询待办事项数量
+- 使用 SQLite 永久保存数据
+- 应用启动时自动创建数据表
 - 校验标题长度
 - 为不存在的数据返回 `404`
 - 使用 pytest 自动测试接口
-- 使用独立 ID 计数器避免删除后出现重复 ID
+- 使用 SQLite 自增主键生成不重复 ID
 
 ## 技术栈
 
 - Python 3.10
 - FastAPI
+- SQLite、Python `sqlite3`
 - Pydantic
 - pytest
 - FastAPI TestClient
@@ -42,6 +45,7 @@
 ```text
 week04-fastapi-todo-api/
 |-- main.py            # FastAPI 应用和接口代码
+|-- database.py        # SQLite 连接、建表和 CRUD 操作
 |-- test_main.py       # pytest 自动化测试
 |-- requirements.txt   # Python 依赖及版本
 |-- .gitignore         # Git 忽略规则
@@ -89,6 +93,8 @@ python -m pytest -v
 
 当前测试覆盖：
 
+当前共 14 项自动化测试，覆盖：
+
 - 首页响应
 - 创建待办事项
 - 空标题 `422` 校验
@@ -97,10 +103,15 @@ python -m pytest -v
 - 修改待办事项
 - 删除待办事项
 - 删除后 ID 不重复
+- 创建、查询、修改、删除和统计是否真正读写 SQLite
+- 每个测试使用独立临时数据库
+- FastAPI 启动时是否自动创建数据表
 
-## 当前限制
+## 数据持久化
 
-项目目前使用 Python 列表保存数据，因此关闭或重启服务器后数据会丢失。下一阶段将使用 SQLite 实现持久化存储。
+项目使用本地 `todos.db` 保存数据。服务器关闭或重启后，任务仍然存在。测试使用 pytest 创建的临时数据库，不会修改真实数据。
+
+当前限制：SQLite 适合本地学习和小型服务；项目尚未实现用户系统、认证、权限和多用户数据隔离。
 
 ## 学习目标
 
@@ -111,6 +122,8 @@ python -m pytest -v
 - HTTP 状态码
 - Pydantic 数据校验
 - FastAPI 异常处理
+- SQLite 建表和 SQL `INSERT`、`SELECT`、`UPDATE`、`DELETE`
+- API 层与数据库层职责拆分
+- FastAPI `lifespan` 启动初始化
 - pytest 和 TestClient
 - 测试隔离与回归测试
-
