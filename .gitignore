@@ -1,6 +1,13 @@
 .venv/
 __pycache__/
-*.pyc
+*.py[cod]
 .pytest_cache/
-todos.db
-test_todos.db
+
+.env
+.env.*
+!.env.example
+
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
